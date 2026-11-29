@@ -76,11 +76,10 @@ local function short(addr) return addr:sub(1, 8) end
 
 -- Returns a list of non-empty fluids on a side: { {name, label, amount}, ... }
 local function readFluids(t, side)
-    local ok, tanks = pcall(t.getFluidInTank, side)
     local out = {}
-    if not ok or type(tanks) ~= "table" then return out end
-    for i = 1, (tanks.n or #tanks) do
-        local f = tanks[i]
+    local tankCount = t.getTankCount(side)
+    for tank = 1, tankCount do
+        local f = t.getFluidInTank(side, tank)
         if f and f.amount and f.amount > 0 then
             out[#out + 1] = { name = f.name or "", label = f.label or f.name or "?", amount = f.amount }
         end
@@ -93,10 +92,10 @@ local function matches(fluid, key)
 end
 
 local function findInputItem(t, side)
-    local ok, inventory = pcall(t.getAllStacks, side)
-    if not ok or not inventory then return nil end
-    for slot, item in ipairs(inventory) do
-        if item and next(item) then
+    local size = t.getInventorySize(side) or 0
+    for slot = 1, size do
+        local item = t.getStackInSlot(side, slot)
+        if item then
             return item.label or item.name, slot
         end
     end
@@ -123,9 +122,9 @@ local function probeSide(t, side)
 end
 
 local function hasMapItem(t, side)
-    local ok, inv = pcall(t.getAllStacks, side)
-    if not ok or not inv then return false end
-    for _, item in ipairs(inv) do
+    local size = t.getInventorySize(side) or 0
+    for slot = 1, size do
+        local item = t.getStackInSlot(side, slot)
         if item and item.label and map[item.label] then return true end
     end
     return false
